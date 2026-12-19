@@ -49,7 +49,7 @@ const tabs=[["entries","條目目錄"],["sources","來源庫"],["revisions","修
 $("#tabs").innerHTML=tabs.map(([k,t])=>`<button data-v="${k}">${t}</button>`).join("");
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
 const dirSel=$("#dir");
-dirSel.innerHTML='<option value="">全部條目（依章節）</option>'+[...new Set(D.entries.map(e=>e.chapter))].map(ch=>`<optgroup label="${esc(ch)}">${D.entries.map((e,i)=>e.chapter===ch?`<option value="${esc(e.slug)}">${String(i+1).padStart(2,"0")} ${esc(e.title)}</option>`:"").join("")}</optgroup>`).join("");
+dirSel.innerHTML='<option value="">請選擇條目 (下拉選單)</option>'+[...new Set(D.entries.map(e=>e.chapter))].map(ch=>`<optgroup label="${esc(ch)}">${D.entries.map((e,i)=>e.chapter===ch?`<option value="${esc(e.slug)}">${String(i+1).padStart(2,"0")} ${esc(e.title)}</option>`:"").join("")}</optgroup>`).join("");
 dirSel.onchange=e=>{selected=e.target.value;render()};
 $("#q").oninput=e=>{query=e.target.value.trim();selected="";dirSel.value="";render()};
 const match=(...xs)=>!query||xs.join(" ").toLowerCase().includes(query.toLowerCase());
