@@ -10,12 +10,15 @@
 :root{--bg:#faf9f6;--surface:#fff;--text:#1c1a17;--muted:#6b665e;--border:#e4e0d8;--accent:#8a5a12;--accent-bg:#f5ead2}
 @media(prefers-color-scheme:dark){:root{--bg:#141311;--surface:#1e1c19;--text:#ece7dd;--muted:#a39a8c;--border:#35312b;--accent:#e0aa4e;--accent-bg:#2e2617}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.75}
-header{padding:2rem 1rem 1rem;max-width:960px;margin:auto}
-h1{font-family:"Noto Serif TC","PMingLiU",serif;font-size:clamp(1.8rem,6vw,2.8rem);margin:.2rem 0}
-.sub{color:var(--muted)} .ver{display:inline-block;background:var(--accent-bg);color:var(--accent);border-radius:999px;padding:.15rem .8rem;font-size:.9rem;margin-top:.5rem}
+header{padding:1rem 1rem .5rem;max-width:960px;margin:auto}
+h1{font-family:"Noto Serif TC","PMingLiU",serif;font-size:clamp(1.8rem,6vw,2.8rem);margin:0;line-height:1.25}
+.ver{display:inline-block;background:var(--accent-bg);color:var(--accent);border-radius:999px;padding:.15rem .8rem;font-size:.9rem;margin-top:.35rem}
 main{max-width:960px;margin:auto;padding:0 1rem 3rem}
 input[type=search]{width:100%;padding:.8rem 1rem;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:1rem}
-nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.dir{display:flex;align-items:center;gap:.6rem;margin-top:.7rem}
+.dir label{font-weight:700;white-space:nowrap}
+.dir select{flex:1;min-width:0;padding:.65rem .8rem;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:1rem}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
 nav button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:.35rem .9rem;cursor:pointer}
 nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.2rem;margin:1rem 0;overflow-wrap:anywhere}
@@ -28,10 +31,10 @@ button.act.on{background:var(--accent);color:#fff}
 li{margin:.25rem 0} .hide{display:none}
 </style></head><body>
 <header><div class="ch">APPLICATION ENCYCLOPEDIA</div><h1>備審資料百科全書</h1>
-<p class="sub">給學生查閱的完整撰寫參考：每條含核心原則、結構綱要、示範句式、常見錯誤、查核清單與引用來源。收藏與已讀只存在你自己的瀏覽器。</p>
 <span class="ver" id="ver"></span></header>
 <main>
 <input type="search" id="q" placeholder="全文搜尋：條目、原則、來源標題、作者…">
+<div class="dir" id="dirRow"><label for="dir">條目目錄</label><select id="dir" aria-label="條目目錄，選擇條目"></select></div>
 <nav id="tabs"></nav><div id="app"></div>
 </main>
 <script>
@@ -41,11 +44,14 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const store=JSON.parse(localStorage.getItem("encyclopedia-state")||"{}");
 const save=()=>localStorage.setItem("encyclopedia-state",JSON.stringify(store));
 $("#ver").textContent=`${D.entries.length} 條條目 · ${D.sources.length} 則來源 · 最後修訂 ${(D.version.lastRevisionAt||"").slice(0,10)}`;
-let view="entries", query="";
+let view="entries", query="", selected="";
 const tabs=[["entries","條目目錄"],["sources","來源庫"],["revisions","修訂日誌"],["saved","我的收藏"]];
 $("#tabs").innerHTML=tabs.map(([k,t])=>`<button data-v="${k}">${t}</button>`).join("");
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
-$("#q").oninput=e=>{query=e.target.value.trim();render()};
+const dirSel=$("#dir");
+dirSel.innerHTML='<option value="">全部條目（依章節）</option>'+[...new Set(D.entries.map(e=>e.chapter))].map(ch=>`<optgroup label="${esc(ch)}">${D.entries.map((e,i)=>e.chapter===ch?`<option value="${esc(e.slug)}">${String(i+1).padStart(2,"0")} ${esc(e.title)}</option>`:"").join("")}</optgroup>`).join("");
+dirSel.onchange=e=>{selected=e.target.value;render()};
+$("#q").oninput=e=>{query=e.target.value.trim();selected="";dirSel.value="";render()};
 const match=(...xs)=>!query||xs.join(" ").toLowerCase().includes(query.toLowerCase());
 function entryHTML(e){
  const st=store[e.slug]||{};
@@ -63,9 +69,10 @@ function entryHTML(e){
 window.tog=(slug,k)=>{store[slug]=store[slug]||{};store[slug][k]=!store[slug][k];save();render()};
 function render(){
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+ $("#dirRow").classList.toggle("hide",view!=="entries");
  let h="";
  if(view==="entries"||view==="saved"){
-   const list=D.entries.filter(e=>(view!=="saved"||(store[e.slug]||{}).b)&&match(e.title,e.chapter,e.lead,e.principles.join(" "),e.citations.map(c=>c.title+c.author).join(" ")));
+   const list=D.entries.filter(e=>(view!=="saved"||(store[e.slug]||{}).b)&&(view!=="entries"||!selected||e.slug===selected)&&match(e.title,e.chapter,e.lead,e.principles.join(" "),e.citations.map(c=>c.title+c.author).join(" ")));
    h=list.length?list.map(entryHTML).join(""):'<p class="muted">沒有符合的條目。</p>';
  }else if(view==="sources"){
    const list=D.sources.filter(s=>match(s.title,s.author,s.category,s.summary));
