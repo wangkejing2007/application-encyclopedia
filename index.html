@@ -99,11 +99,11 @@ function render(){
    const words=e=>e.lead.length+e.principles.join("").length+e.outline.map(o=>o.heading+o.points.join("")).join("").length+e.examples.map(x=>x.label+x.text+x.note).join("").length+e.mistakes.join("").length+e.checklist.join("").length;
    const rows=D.entries.map(e=>{const cit=e.citations.length,ab=e.citations.filter(c=>c.evidenceLevel==="A"||c.evidenceLevel==="B").length,u=e.citations.filter(c=>!LV[c.evidenceLevel]||c.evidenceLevel==="U").length,w=words(e);
      const sections=[e.principles,e.outline,e.examples,e.mistakes,e.checklist].filter(x=>x&&x.length).length;
-     const score=Math.round(10*sections/5+50*(cit?ab/cit:0)+10*Math.min(cit,10)/10+5*Math.min(e.examples.length,4)/4+25*Math.min(w,1800)/1800);
+     const raw=10*sections/5+50*(cit?ab/cit:0)+10*Math.min(cit,10)/10+5*Math.min(e.examples.length,4)/4+25*Math.min(w,1800)/1800;const score=Math.round(raw);
      const tags=[];if(!ab)tags.push("無 A/B 級引用");else if(ab/cit<0.25)tags.push("A/B 級比例偏低");if(cit<10)tags.push("引用偏少");if(e.examples.length<2)tags.push("範例偏少");if(w<1200)tags.push("內容偏短");if(u>=3)tags.push("未判定引用偏多");
      const age=D.version.lastSyncAt&&e.updatedAt?Math.floor((new Date(D.version.lastSyncAt)-new Date(e.updatedAt))/864e5):0;if(age>90)tags.push("修訂較久");
-     return {e,cit,ab,w,score,tags}});
-   const weakest=[...rows].sort((a,b)=>a.score-b.score).slice(0,5);
+     return {e,cit,ab,w,score,raw,tags}});
+   const weakest=[...rows].sort((a,b)=>a.raw-b.raw).slice(0,6);
    const catCounts={};D.sources.forEach(s=>catCounts[s.category]=(catCounts[s.category]||0)+1);
    h=`<div class="card"><div class="ch">缺口儀表板</div><h2>證據與完整度總覽</h2>
    <p class="muted">靜態快照時間：${esc(snapshotTime)}。完整度公式（滿分 100）：結構完整 10×（五區塊齊全比例）＋證據品質 50×（A/B 級引用÷總引用）＋引用廣度 10×min(引用數,10)/10＋範例 5×min(範例數,4)/4＋內容深度 25×min(字數,1800)/1800，四捨五入。字數為條目全文（導言、原則、綱要、範例、常見錯誤、查核清單）字元數。</p>
