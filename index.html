@@ -65,7 +65,7 @@ $("#tabs").innerHTML=tabs.map(([k,t])=>`<button data-v="${k}">${t}</button>`).jo
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
 const dirSel=$("#dir");
 dirSel.innerHTML='<option value="">請選擇條目 (下拉選單)</option>'+[...new Set(D.entries.map(e=>e.chapter))].map(ch=>`<optgroup label="${esc(ch)}">${D.entries.map((e,i)=>e.chapter===ch?`<option value="${esc(e.slug)}">${String(i+1).padStart(2,"0")} ${esc(e.title)}</option>`:"").join("")}</optgroup>`).join("");
-dirSel.onchange=e=>{selected=e.target.value;render()};
+dirSel.onchange=e=>{selected=e.target.value;if(selected)history.replaceState(null,"","#e-"+selected);render()};
 $("#q").oninput=e=>{query=e.target.value.trim();selected="";dirSel.value="";render()};
 const match=(...xs)=>!query||xs.join(" ").toLowerCase().includes(query.toLowerCase());
 let levelFilter="";
@@ -121,5 +121,15 @@ function render(){
  }
  $("#app").innerHTML=h;
 }
-render();
+function applyHash(){
+ const raw=decodeURIComponent((location.hash||"").replace(/^#/,""));
+ const slug=raw.startsWith("e-")?raw.slice(2):raw;
+ if(!slug||!D.entries.some(e=>e.slug===slug))return false;
+ view="entries";query="";$("#q").value="";selected=slug;dirSel.value=slug;render();
+ const el=document.getElementById("e-"+slug);
+ if(el){el.scrollIntoView({block:"start"});el.style.outline="2px solid var(--accent)";setTimeout(()=>el.style.outline="",2500)}
+ return true;
+}
+window.addEventListener("hashchange",applyHash);
+if(!applyHash())render();
 </script></body></html>
